@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MASTER — Ta'mirlash Ustaxonasi CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    /* Custom scrollbar for horizontal KPI / chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+    }
+    .glass-header {
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="glass-header text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/30 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight leading-none">MASTER</h1>
+            <span id="connectionBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              Ulanmagan
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Ta'mirlash ustaxonasi hisobi</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="syncAllBtn" onclick="syncAllPending()" title="Kutilayotganlarni Sheets'ga yuborish"
+          class="hidden relative p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white transition shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="pendingCountBadge" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+        </button>
+
+        <button onclick="openSettingsModal()"
+          class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs font-semibold border border-slate-700 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+          </svg>
+          <span>Sheets ulash</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-3.5 pt-4 pb-10 space-y-4">
+
+    <!-- KPI DASHBOARD -->
+    <section aria-label="Moliyaviy ko'rsatkichlar" class="space-y-2.5">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Umumiy statistika</span>
+        <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs font-semibold">
+          <button id="kpiFilterAll" onclick="setKpiScope('all')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">Barchasi</button>
+          <button id="kpiFilterToday" onclick="setKpiScope('today')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Bugun</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <!-- Buyurtmalar -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Buyurtmalar</span>
+            <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+            </span>
+          </div>
+          <div id="kpiOrders" class="text-xl font-extrabold text-slate-900 mt-1.5">0 ta</div>
+          <div id="kpiOrdersSub" class="text-[11px] text-slate-400 mt-0.5">Tayyor / Topshirildi: 0</div>
+        </div>
+
+        <!-- Naqd tushum -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Naqd tushum</span>
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+            </span>
+          </div>
+          <div id="kpiCash" class="text-lg font-extrabold text-emerald-700 mt-1.5 truncate">0 so'm</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Kassa naqd pul</div>
+        </div>
+
+        <!-- Karta tushum -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Karta tushum</span>
+            <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+            </span>
+          </div>
+          <div id="kpiCard" class="text-lg font-extrabold text-indigo-700 mt-1.5 truncate">0 so'm</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Uzcard / Humo / Click</div>
+        </div>
+
+        <!-- Jami Daromad -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Jami Daromad</span>
+            <span class="p-1.5 rounded-lg bg-sky-50 text-sky-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+            </span>
+          </div>
+          <div id="kpiIncome" class="text-lg font-extrabold text-slate-900 mt-1.5 truncate">0 so'm</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Naqd + Karta</div>
+        </div>
+
+        <!-- Jami Xarajatlar -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Jami Xarajatlar</span>
+            <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg>
+            </span>
+          </div>
+          <div id="kpiExpense" class="text-lg font-extrabold text-rose-600 mt-1.5 truncate">0 so'm</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Zapchast va rasxod</div>
+        </div>
+
+        <!-- Sof Foyda -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-3.5 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-300">Sof Foyda</span>
+            <span class="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </span>
+          </div>
+          <div id="kpiProfit" class="text-lg font-extrabold text-emerald-400 mt-1.5 truncate">0 so'm</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Daromad − Xarajat</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-sm grid grid-cols-3 gap-1">
+      <button id="tabBtnRepair" onclick="switchTab('repair')"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+        <span>Ta'mir hisobi</span>
+      </button>
+      <button id="tabBtnExpense" onclick="switchTab('expense')"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
+        <span>Xarajatlar</span>
+      </button>
+      <button id="tabBtnHistory" onclick="switchTab('history')"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+        <span>Ro'yxat (<span id="historyTabCount">0</span>)</span>
+      </button>
+    </nav>
+
+    <!-- SECTION 1: TA'MIRLASH HISOBI -->
+    <section id="sectionRepair" class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Yangi ta'mir buyurtmasi</h2>
+          <p class="text-xs text-slate-500">«Ta'mirlash hisobi» varag'iga yoziladi</p>
+        </div>
+        <button type="button" onclick="resetRepairDate()" class="text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition">
+          Hozirgi vaqt
+        </button>
+      </div>
+
+      <form id="repairForm" onsubmit="handleRepairSubmit(event)" class="space-y-3.5">
+        <!-- Sana va vaqt -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sana va vaqt</label>
+          <input type="text" id="repDateTime" required placeholder="DD.MM.YYYY HH:MM"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none font-medium text-slate-900 transition" />
+        </div>
+
+        <!-- Mijoz / Tel raqami -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mijoz / Tel raqami <span class="text-rose-500">*</span></label>
+          <input type="text" id="repClient" required placeholder="Masalan: Jasur +998 90 123-45-67"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-900 transition" />
+        </div>
+
+        <!-- Qurilma modeli -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Qurilma modeli <span class="text-rose-500">*</span></label>
+          <input type="text" id="repDevice" required placeholder="Masalan: iPhone 13 Pro, Samsung S22"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-900 transition" />
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1.5">
+            <button type="button" onclick="appendInput('repDevice', 'iPhone ')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">iPhone</button>
+            <button type="button" onclick="appendInput('repDevice', 'Samsung ')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">Samsung</button>
+            <button type="button" onclick="appendInput('repDevice', 'Redmi ')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">Redmi</button>
+            <button type="button" onclick="appendInput('repDevice', 'Honor ')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">Honor</button>
+          </div>
+        </div>
+
+        <!-- Muammo / Xizmat turi -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Muammo / Xizmat turi <span class="text-rose-500">*</span></label>
+          <input type="text" id="repIssue" required placeholder="Masalan: Ekran almashtirish, Batareya"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-900 transition" />
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1.5">
+            <button type="button" onclick="setInput('repIssue', 'Ekran almashtirish')" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-medium text-blue-700">Ekran</button>
+            <button type="button" onclick="setInput('repIssue', 'Batareya almashtirish')" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-medium text-blue-700">Batareya</button>
+            <button type="button" onclick="setInput('repIssue', 'Zaryad uyasi (shleyf)')" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-medium text-blue-700">Zaryad uyasi</button>
+            <button type="button" onclick="setInput('repIssue', 'Dasturiy ta’minot / Proshivka')" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-medium text-blue-700">Proshivka</button>
+          </div>
+        </div>
+
+        <!-- Holat -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Buyurtma holati</label>
+          <input type="hidden" id="repStatus" value="Qabul qilindi" />
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="repairStatusGroup">
+            <button type="button" data-status="Qabul qilindi" onclick="selectRepairStatus('Qabul qilindi')"
+              class="status-pill py-2.5 px-2 rounded-xl text-xs font-bold border-2 border-blue-600 bg-blue-50 text-blue-700 transition">
+              Qabul qilindi
+            </button>
+            <button type="button" data-status="Jarayonda" onclick="selectRepairStatus('Jarayonda')"
+              class="status-pill py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition">
+              Jarayonda
+            </button>
+            <button type="button" data-status="Tayyor" onclick="selectRepairStatus('Tayyor')"
+              class="status-pill py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition">
+              Tayyor
+            </button>
+            <button type="button" data-status="Topshirildi" onclick="selectRepairStatus('Topshirildi')"
+              class="status-pill py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition">
+              Topshirildi
+            </button>
+          </div>
+        </div>
+
+        <!-- Naqd va Karta -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-emerald-700 mb-1">Naqd (so'm)</label>
+            <input type="text" inputmode="numeric" id="repCash" placeholder="0" oninput="formatAmountInput(this); calcRepairTotal()"
+              class="w-full px-3.5 py-3 rounded-xl bg-emerald-50/50 border border-emerald-200 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none font-bold text-slate-900 transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-indigo-700 mb-1">Karta (so'm)</label>
+            <input type="text" inputmode="numeric" id="repCard" placeholder="0" oninput="formatAmountInput(this); calcRepairTotal()"
+              class="w-full px-3.5 py-3 rounded-xl bg-indigo-50/50 border border-indigo-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-bold text-slate-900 transition" />
+          </div>
+        </div>
+
+        <!-- Jami summa -->
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">Jami summa (Naqd + Karta):</span>
+          <span id="repTotalDisplay" class="text-lg font-extrabold text-emerald-400">0 so'm</span>
+        </div>
+
+        <!-- Izoh -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Izoh (kafolat, parol yoki eslatma)</label>
+          <input type="text" id="repNote" placeholder="Masalan: 1 oy kafolat, ekran paroli 1234"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-900 transition" />
+        </div>
+
+        <button type="submit" id="repSubmitBtn"
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          <span>Saqlash va Sheets'ga yuborish</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- SECTION 2: XARAJATLAR HISOBI -->
+    <section id="sectionExpense" class="hidden bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Xarajat / Ehtiyot qism qo'shish</h2>
+          <p class="text-xs text-slate-500">«Xarajatlar hisobi» varag'iga yoziladi</p>
+        </div>
+        <button type="button" onclick="resetExpenseDate()" class="text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition">
+          Bugungi sana
+        </button>
+      </div>
+
+      <form id="expenseForm" onsubmit="handleExpenseSubmit(event)" class="space-y-3.5">
+        <!-- Sana -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Sana</label>
+          <input type="text" id="expDate" required placeholder="DD.MM.YYYY"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none font-medium text-slate-900 transition" />
+        </div>
+
+        <!-- Xarajat turi -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Xarajat turi</label>
+          <input type="hidden" id="expType" value="Ehtiyot qism" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="expTypeBtnPart" onclick="selectExpenseType('Ehtiyot qism')"
+              class="py-3 px-3 rounded-xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition">
+              Ehtiyot qism
+            </button>
+            <button type="button" id="expTypeBtnDaily" onclick="selectExpenseType('Kunlik rasxod')"
+              class="py-3 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition">
+              Kunlik rasxod
+            </button>
+          </div>
+        </div>
+
+        <!-- Nomi / Tavsifi -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nomi / Tavsifi <span class="text-rose-500">*</span></label>
+          <input type="text" id="expName" required placeholder="Masalan: OLED ekran, Batareya, Tushlik, Kley"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-slate-900 transition" />
+        </div>
+
+        <!-- Qurilma modeli / Yetkazib beruvchi -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Qurilma modeli / Yetkazib beruvchi</label>
+          <input type="text" id="expSupplier" placeholder="Masalan: iPhone 13 / Malika Do'kon №45"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-slate-900 transition" />
+        </div>
+
+        <!-- Miqdori va Birlik narxi -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Miqdori</label>
+            <input type="number" inputmode="numeric" id="expQty" value="1" min="1" step="1" required oninput="calcExpenseTotal()"
+              class="w-full px-3 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none font-bold text-slate-900 text-center transition" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Birlik narxi (so'm) <span class="text-rose-500">*</span></label>
+            <input type="text" inputmode="numeric" id="expPrice" required placeholder="0" oninput="formatAmountInput(this); calcExpenseTotal()"
+              class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none font-bold text-slate-900 transition" />
+          </div>
+        </div>
+
+        <!-- To'lov turi -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">To'lov turi</label>
+          <input type="hidden" id="expPayMethod" value="Naqd" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="expPayCashBtn" onclick="selectExpensePay('Naqd')"
+              class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition">
+              Naqd
+            </button>
+            <button type="button" id="expPayCardBtn" onclick="selectExpensePay('Karta')"
+              class="py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition">
+              Karta
+            </button>
+          </div>
+        </div>
+
+        <!-- Jami xarajat -->
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">Jami xarajat (Miqdor × Narx):</span>
+          <span id="expTotalDisplay" class="text-lg font-extrabold text-rose-400">0 so'm</span>
+        </div>
+
+        <!-- Izoh -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Izoh</label>
+          <input type="text" id="expNote" placeholder="Qo'shimcha ma'lumot..."
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-slate-900 transition" />
+        </div>
+
+        <button type="submit" id="expSubmitBtn"
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-rose-600/25 flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          <span>Xarajatni saqlash va yuborish</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- SECTION 3: RO'YXAT VA TARIX -->
+    <section id="sectionHistory" class="hidden space-y-3 animate-slide-up">
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" /></svg>
+          <input type="text" id="historySearch" oninput="renderHistory()" placeholder="Mijoz, model, muammo yoki xarajat qidirish..."
+            class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-blue-500 outline-none text-sm transition" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex gap-1.5">
+            <button id="histFilterAll" onclick="setHistoryFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Barchasi</button>
+            <button id="histFilterRepair" onclick="setHistoryFilter('repair')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Ta'mirlar</button>
+            <button id="histFilterExpense" onclick="setHistoryFilter('expense')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Xarajatlar</button>
+          </div>
+
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>CSV yuklash</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- List Container -->
+      <div id="historyList" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- GOOGLE SHEETS SETTINGS MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Google Sheets Integratsiyasi</h3>
+            <p class="text-xs text-slate-500">«Master» jadvaliga avtomatik yuborish</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- Webhook URL input -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Google Apps Script Web App URL manzili</label>
+          <input type="url" id="webhookUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none text-xs font-mono text-slate-900" />
+          <div class="flex gap-2 mt-2.5">
+            <button onclick="saveWebhookUrl()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+              URL manzilni saqlash
+            </button>
+            <button onclick="testWebhookConnection()" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+              Tekshirish
+            </button>
+          </div>
+        </div>
+
+        <!-- Step-by-step instructions -->
+        <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 space-y-2 text-xs text-slate-700">
+          <p class="font-extrabold text-blue-900">Qanday ulanadi? (1 daqiqalik sozlash):</p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>Google Drive'dan <b>«Master»</b> jadvalini oching.</li>
+            <li>Yuqori menyudan <b>Extensions (Расширения) → Apps Script</b> ni bosing.</li>
+            <li>Ochilgan oynadagi eski kodni o'chirib, quyidagi tayyor kodni joylashtiring va <b>Save (💾)</b> bosing.</li>
+            <li><b>Deploy → New deployment</b> tugmasini bosing, turini <b>Web app</b> tanlang, <i>Who has access</i> qismini <b>Anyone (Все)</b> qilib <b>Deploy</b> bosing.</li>
+            <li>Hosil bo'lgan <b>Web app URL</b> manzilini nusxalab yuqoridagi maydonga saqlang.</li>
+          </ol>
+        </div>
+
+        <!-- Apps Script Code Box -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-slate-700">Tayyor Google Apps Script kodi:</span>
+            <button onclick="copyAppsScriptCode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              <span>Kodni nusxalash</span>
+            </button>
+          </div>
+          <textarea id="appsScriptCodeArea" readonly rows="10"
+            class="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-xl space-y-4 animate-slide-up">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      </div>
+      <div class="text-center">
+        <h3 class="text-base font-extrabold text-slate-900">Yozuvni o'chirish</h3>
+        <p class="text-xs text-slate-500 mt-1">Ushbu yozuv ilovaning mahalliy tarixidan o'chiriladi. Davom etasizmi?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeDeleteModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Bekor qilish</button>
+        <button id="confirmDeleteBtn" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">O'chirish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none space-y-2"></div>
+
+  <script>
+    // ==========================================
+    // 1. GOOGLE APPS SCRIPT TEMPLATE
+    // ==========================================
+    const APPS_SCRIPT_CODE = `function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (data.action === 'ping') {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', message: 'Connected' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (data.type === 'repair') {
+      var sheet = ss.getSheetByName("Ta'mirlash hisobi");
+      if (!sheet) throw new Error("Ta'mirlash hisobi varag'i topilmadi");
+      insertRecordBeforeTotal(sheet, [
+        "", // Tartib raqami avtomatik qo'yiladi
+        data.dateTime || "",
+        data.client || "",
+        data.device || "",
+        data.issue || "",
+        data.status || "Qabul qilindi",
+        Number(data.cash) || 0,
+        Number(data.card) || 0,
+        "", // Jami summa formulasi
+        data.note || ""
+      ], 'repair');
+    } else if (data.type === 'expense') {
+      var expSheet = ss.getSheetByName("Xarajatlar hisobi");
+      if (!expSheet) throw new Error("Xarajatlar hisobi varag'i topilmadi");
+      insertRecordBeforeTotal(expSheet, [
+        "", // Tartib raqami
+        data.date || "",
+        data.expenseType || "Ehtiyot qism",
+        data.name || "",
+        data.supplier || "",
+        Number(data.qty) || 1,
+        Number(data.price) || 0,
+        data.payMethod || "Naqd",
+        "", // Jami summa formulasi
+        data.note || ""
+      ], 'expense');
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function insertRecordBeforeTotal(sheet, rowValues, kind) {
+  var lastRow = sheet.getLastRow();
+  var totalRowIdx = -1;
+  var values = sheet.getRange(1, 1, lastRow, 3).getValues();
+
+  for (var i = 0; i < values.length; i++) {
+    var rowStr = values[i].join(" ").toUpperCase();
+    if (rowStr.indexOf("JAMI HISOB") !== -1) {
+      totalRowIdx = i + 1;
+      break;
+    }
+  }
+
+  var targetRow = totalRowIdx > 1 ? totalRowIdx : lastRow + 1;
+  if (totalRowIdx > 1) {
+    sheet.insertRowBefore(totalRowIdx);
+  }
+
+  // Avvalgi qatordan tartib raqamini aniqlash
+  var prevNum = 0;
+  if (targetRow > 2) {
+    var prevVal = sheet.getRange(targetRow - 1, 1).getValue();
+    if (!isNaN(Number(prevVal))) {
+      prevNum = Number(prevVal);
+    }
+  }
+  rowValues[0] = prevNum + 1;
+
+  var range = sheet.getRange(targetRow, 1, 1, rowValues.length);
+  range.setValues([rowValues]);
+
+  // Avvalgi qator uslubini nusxalash
+  if (targetRow > 2) {
+    sheet.getRange(targetRow - 1, 1, 1, rowValues.length)
+      .copyFormatToRange(sheet, 1, rowValues.length, targetRow, targetRow);
+  }
+
+  // Formulalar va valyuta formatini o'rnatish
+  if (kind === 'repair') {
+    sheet.getRange(targetRow, 9).setFormula("=G" + targetRow + "+H" + targetRow);
+    sheet.getRange(targetRow, 7, 1, 3).setNumberFormat("#,##0");
+  } else if (kind === 'expense') {
+    sheet.getRange(targetRow, 9).setFormula("=F" + targetRow + "*G" + targetRow);
+    sheet.getRange(targetRow, 7).setNumberFormat("#,##0");
+    sheet.getRange(targetRow, 9).setNumberFormat("#,##0");
+  }
+}`;
+
+    // ==========================================
+    // 2. STATE & STORAGE MANAGEMENT
+    // ==========================================
+    const STORAGE_KEYS = {
+      RECORDS: 'master_workshop_records_v1',
+      WEBHOOK: 'master_workshop_webhook_url_v1'
+    };
+
+    let records = [];
+    let webhookUrl = '';
+    let kpiScope = 'all'; // 'all' | 'today'
+    let historyFilter = 'all'; // 'all' | 'repair' | 'expense'
+    let pendingDeleteId = null;
+
+    // ==========================================
+    // 3. INITIALIZATION
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('appsScriptCodeArea').value = APPS_SCRIPT_CODE;
+      loadFromStorage();
+      resetRepairDate();
+      resetExpenseDate();
+      updateConnectionUI();
+      renderAll();
+    });
+
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.RECORDS);
+        records = saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        records = [];
+      }
+      webhookUrl = localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '';
+      document.getElementById('webhookUrlInput').value = webhookUrl;
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+    }
+
+    // ==========================================
+    // 4. DATE & NUMBER FORMATTING HELPERS
+    // ==========================================
+    function getFormattedDateTime(now = new Date()) {
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+    }
+
+    function getFormattedDate(now = new Date()) {
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${dd}.${mm}.${yyyy}`;
+    }
+
+    function resetRepairDate() {
+      document.getElementById('repDateTime').value = getFormattedDateTime();
+    }
+
+    function resetExpenseDate() {
+      document.getElementById('expDate').value = getFormattedDate();
+    }
+
+    function formatNumber(num) {
+      const n = Math.round(Number(num) || 0);
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    function parseFormattedNumber(str) {
+      if (!str) return 0;
+      const cleaned = String(str).replace(/[^\d]/g, '');
+      return cleaned ? parseInt(cleaned, 10) : 0;
+    }
+
+    function formatAmountInput(el) {
+      const raw = parseFormattedNumber(el.value);
+      el.value = raw === 0 && el.value.trim() === '' ? '' : (raw === 0 ? '' : formatNumber(raw));
+    }
+
+    function appendInput(id, text) {
+      const el = document.getElementById(id);
+      if (!el.value.startsWith(text)) {
+        el.value = text + el.value;
+      }
+      el.focus();
+    }
+
+    function setInput(id, text) {
+      const el = document.getElementById(id);
+      el.value = text;
+      el.focus();
+    }
+
+    // ==========================================
+    // 5. FORM INTERACTIONS & CALCULATIONS
+    // ==========================================
+    function switchTab(tab) {
+      const tabs = ['repair', 'expense', 'history'];
+      tabs.forEach(t => {
+        const sec = document.getElementById('section' + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          sec.classList.remove('hidden');
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100';
+        }
+      });
+      if (tab === 'history') renderHistory();
+    }
+
+    function selectRepairStatus(status) {
+      document.getElementById('repStatus').value = status;
+      document.querySelectorAll('#repairStatusGroup .status-pill').forEach(btn => {
+        if (btn.dataset.status === status) {
+          btn.className = 'status-pill py-2.5 px-2 rounded-xl text-xs font-bold border-2 border-blue-600 bg-blue-50 text-blue-700 transition';
+        } else {
+          btn.className = 'status-pill py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition';
+        }
+      });
+    }
+
+    function calcRepairTotal() {
+      const cash = parseFormattedNumber(document.getElementById('repCash').value);
+      const card = parseFormattedNumber(document.getElementById('repCard').value);
+      document.getElementById('repTotalDisplay').textContent = `${formatNumber(cash + card)} so'm`;
+    }
+
+    function selectExpenseType(type) {
+      document.getElementById('expType').value = type;
+      const btnPart = document.getElementById('expTypeBtnPart');
+      const btnDaily = document.getElementById('expTypeBtnDaily');
+      if (type === 'Ehtiyot qism') {
+        btnPart.className = 'py-3 px-3 rounded-xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition';
+        btnDaily.className = 'py-3 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition';
+      } else {
+        btnDaily.className = 'py-3 px-3 rounded-xl text-xs font-bold border-2 border-rose-600 bg-rose-50 text-rose-700 transition';
+        btnPart.className = 'py-3 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition';
+      }
+    }
+
+    function selectExpensePay(method) {
+      document.getElementById('expPayMethod').value = method;
+      const cashBtn = document.getElementById('expPayCashBtn');
+      const cardBtn = document.getElementById('expPayCardBtn');
+      if (method === 'Naqd') {
+        cashBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition';
+        cardBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition';
+      } else {
+        cardBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-700 transition';
+        cashBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 transition';
+      }
+    }
+
+    function calcExpenseTotal() {
+      const qty = Math.max(1, parseInt(document.getElementById('expQty').value, 10) || 1);
+      const price = parseFormattedNumber(document.getElementById('expPrice').value);
+      document.getElementById('expTotalDisplay').textContent = `${formatNumber(qty * price)} so'm`;
+    }
+
+    // ==========================================
+    // 6. SUBMIT HANDLERS & SHEETS SYNC
+    // ==========================================
+    async function handleRepairSubmit(e) {
+      e.preventDefault();
+      const cash = parseFormattedNumber(document.getElementById('repCash').value);
+      const card = parseFormattedNumber(document.getElementById('repCard').value);
+
+      const record = {
+        id: 'rep_' + Date.now(),
+        type: 'repair',
+        dateTime: document.getElementById('repDateTime').value.trim() || getFormattedDateTime(),
+        client: document.getElementById('repClient').value.trim(),
+        device: document.getElementById('repDevice').value.trim(),
+        issue: document.getElementById('repIssue').value.trim(),
+        status: document.getElementById('repStatus').value,
+        cash: cash,
+        card: card,
+        total: cash + card,
+        note: document.getElementById('repNote').value.trim(),
+        synced: false,
+        createdAt: Date.now()
+      };
+
+      records.unshift(record);
+      saveToStorage();
+      renderAll();
+
+      // Clear form
+      document.getElementById('repClient').value = '';
+      document.getElementById('repDevice').value = '';
+      document.getElementById('repIssue').value = '';
+      document.getElementById('repCash').value = '';
+      document.getElementById('repCard').value = '';
+      document.getElementById('repNote').value = '';
+      selectRepairStatus('Qabul qilindi');
+      resetRepairDate();
+      calcRepairTotal();
+
+      if (webhookUrl) {
+        const ok = await sendRecordToSheets(record);
+        if (ok) {
+          record.synced = true;
+          saveToStorage();
+          renderAll();
+          showToast("Buyurtma saqlandi va Google Sheets'ga yuborildi!", 'success');
+        } else {
+          showToast("Mahalliy saqlandi, lekin Sheets'ga ulanib bo'lmadi.", 'warning');
+        }
+      } else {
+        showToast("Buyurtma saqlandi! Sheets'ga yuborish uchun URL ulang.", 'info');
+      }
+    }
+
+    async function handleExpenseSubmit(e) {
+      e.preventDefault();
+      const qty = Math.max(1, parseInt(document.getElementById('expQty').value, 10) || 1);
+      const price = parseFormattedNumber(document.getElementById('expPrice').value);
+
+      const record = {
+        id: 'exp_' + Date.now(),
+        type: 'expense',
+        date: document.getElementById('expDate').value.trim() || getFormattedDate(),
+        expenseType: document.getElementById('expType').value,
+        name: document.getElementById('expName').value.trim(),
+        supplier: document.getElementById('expSupplier').value.trim(),
+        qty: qty,
+        price: price,
+        payMethod: document.getElementById('expPayMethod').value,
+        total: qty * price,
+        note: document.getElementById('expNote').value.trim(),
+        synced: false,
+        createdAt: Date.now()
+      };
+
+      records.unshift(record);
+      saveToStorage();
+      renderAll();
+
+      // Clear form
+      document.getElementById('expName').value = '';
+      document.getElementById('expSupplier').value = '';
+      document.getElementById('expQty').value = '1';
+      document.getElementById('expPrice').value = '';
+      document.getElementById('expNote').value = '';
+      resetExpenseDate();
+      calcExpenseTotal();
+
+      if (webhookUrl) {
+        const ok = await sendRecordToSheets(record);
+        if (ok) {
+          record.synced = true;
+          saveToStorage();
+          renderAll();
+          showToast("Xarajat saqlandi va Google Sheets'ga yuborildi!", 'success');
+        } else {
+          showToast("Mahalliy saqlandi, lekin Sheets'ga yuborilmadi.", 'warning');
+        }
+      } else {
+        showToast("Xarajat saqlandi! Sheets'ga yuborish uchun URL ulang.", 'info');
+      }
+    }
+
+    async function sendRecordToSheets(payload) {
+      if (!webhookUrl || !navigator.onLine) return false;
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      } catch (error) {
+        console.error('Sheets sync error:', error);
+        return false;
+      }
+    }
+
+    async function syncAllPending() {
+      if (!webhookUrl) {
+        openSettingsModal();
+        showToast("Avval Google Apps Script URL manzilini kiriting.", 'warning');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast("Internet aloqasi yo'q. Keyinroq urinib ko'ring.", 'error');
+        return;
+      }
+
+      const pending = records.filter(r => !r.synced).reverse(); // Send oldest first
+      if (pending.length === 0) {
+        showToast("Barcha yozuvlar allaqachon sinxronlangan!", 'info');
+        return;
+      }
+
+      showToast(`${pending.length} ta yozuv yuborilmoqda...`, 'info');
+      let successCount = 0;
+
+      for (const item of pending) {
+        const ok = await sendRecordToSheets(item);
+        if (ok) {
+          item.synced = true;
+          successCount++;
+        }
+      }
+
+      saveToStorage();
+      renderAll();
+      showToast(`${successCount} ta yozuv Google Sheets'ga yuborildi!`, 'success');
+    }
+
+    async function syncSingleItem(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      if (!webhookUrl) {
+        openSettingsModal();
+        showToast("Avval Google Sheets URL manzilini ulang.", 'warning');
+        return;
+      }
+      const ok = await sendRecordToSheets(item);
+      if (ok) {
+        item.synced = true;
+        saveToStorage();
+        renderAll();
+        showToast("Yozuv Sheets'ga yuborildi!", 'success');
+      } else {
+        showToast("Yuborishda xatolik yuz berdi.", 'error');
+      }
+    }
+
+    // ==========================================
+    // 7. KPI & HISTORY RENDERING
+    // ==========================================
+    function setKpiScope(scope) {
+      kpiScope = scope;
+      const btnAll = document.getElementById('kpiFilterAll');
+      const btnToday = document.getElementById('kpiFilterToday');
+      if (scope === 'all') {
+        btnAll.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition';
+        btnToday.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnToday.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition';
+        btnAll.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      }
+      renderKPI();
+    }
+
+    function renderAll() {
+      renderKPI();
+      renderHistory();
+      updateSyncBadge();
+    }
+
+    function updateSyncBadge() {
+      const pendingCount = records.filter(r => !r.synced).length;
+      const syncBtn = document.getElementById('syncAllBtn');
+      const badge = document.getElementById('pendingCountBadge');
+      document.getElementById('historyTabCount').textContent = records.length;
+
+      if (pendingCount > 0) {
+        syncBtn.classList.remove('hidden');
+        badge.textContent = pendingCount;
+      } else {
+        syncBtn.classList.add('hidden');
+      }
+    }
+
+    function renderKPI() {
+      const todayStr = getFormattedDate();
+      const filtered = kpiScope === 'today'
+        ? records.filter(r => (r.dateTime || r.date || '').startsWith(todayStr))
+        : records;
+
+      const repairs = filtered.filter(r => r.type === 'repair');
+      const expenses = filtered.filter(r => r.type === 'expense');
+
+      const totalCash = repairs.reduce((sum, r) => sum + (Number(r.cash) || 0), 0);
+      const totalCard = repairs.reduce((sum, r) => sum + (Number(r.card) || 0), 0);
+      const totalIncome = totalCash + totalCard;
+      const totalExpense = expenses.reduce((sum, e) => sum + (Number(e.total) || 0), 0);
+      const netProfit = totalIncome - totalExpense;
+      const readyCount = repairs.filter(r => r.status === 'Tayyor' || r.status === 'Topshirildi').length;
+
+      document.getElementById('kpiOrders').textContent = `${repairs.length} ta`;
+      document.getElementById('kpiOrdersSub').textContent = `Tayyor / Topshirildi: ${readyCount}`;
+      document.getElementById('kpiCash').textContent = `${formatNumber(totalCash)} so'm`;
+      document.getElementById('kpiCard').textContent = `${formatNumber(totalCard)} so'm`;
+      document.getElementById('kpiIncome').textContent = `${formatNumber(totalIncome)} so'm`;
+      document.getElementById('kpiExpense').textContent = `${formatNumber(totalExpense)} so'm`;
+
+      const profitEl = document.getElementById('kpiProfit');
+      profitEl.textContent = `${formatNumber(netProfit)} so'm`;
+      profitEl.className = netProfit >= 0
+        ? 'text-lg font-extrabold text-emerald-400 mt-1.5 truncate'
+        : 'text-lg font-extrabold text-rose-400 mt-1.5 truncate';
+    }
+
+    function setHistoryFilter(filter) {
+      historyFilter = filter;
+      ['All', 'Repair', 'Expense'].forEach(f => {
+        const key = f.toLowerCase();
+        const btn = document.getElementById('histFilter' + f);
+        if (key === filter) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+        }
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      const q = (document.getElementById('historySearch').value || '').toLowerCase().trim();
+
+      const list = records.filter(item => {
+        if (historyFilter !== 'all' && item.type !== historyFilter) return false;
+        if (!q) return true;
+        const hay = [
+          item.client, item.device, item.issue, item.status,
+          item.name, item.supplier, item.expenseType, item.note,
+          item.dateTime, item.date
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            </div>
+            <p class="text-sm font-bold text-slate-700">Hozircha yozuvlar topilmadi</p>
+            <p class="text-xs text-slate-400 mt-1">Yangi ta'mir buyurtmasi yoki xarajat qo'shing</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const syncBadge = item.synced
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+               Yuborildi
+             </span>`
+          : `<button onclick="syncSingleItem('${item.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
+               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+               Kutilmoqda ↻
+             </button>`;
+
+        if (item.type === 'repair') {
+          const statusColors = {
+            'Qabul qilindi': 'bg-slate-100 text-slate-700 border-slate-200',
+            'Jarayonda': 'bg-amber-50 text-amber-700 border-amber-200',
+            'Tayyor': 'bg-blue-50 text-blue-700 border-blue-200',
+            'Topshirildi': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          };
+          const stClass = statusColors[item.status] || statusColors['Qabul qilindi'];
+
+          return `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-600 text-white uppercase">Ta'mir</span>
+                    <span class="text-xs font-medium text-slate-400">${escapeHtml(item.dateTime)}</span>
+                    ${syncBadge}
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(item.device)} — <span class="font-semibold text-slate-700">${escapeHtml(item.issue)}</span></h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Mijoz: <span class="font-semibold text-slate-700">${escapeHtml(item.client)}</span></p>
+                </div>
+                <button onclick="askDelete('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="O'chirish">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+
+              ${item.note ? `<p class="text-xs text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">📝 ${escapeHtml(item.note)}</p>` : ''}
+
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                <select onchange="changeRecordStatus('${item.id}', this.value)"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${stClass} outline-none cursor-pointer">
+                  <option value="Qabul qilindi" ${item.status === 'Qabul qilindi' ? 'selected' : ''}>Qabul qilindi</option>
+                  <option value="Jarayonda" ${item.status === 'Jarayonda' ? 'selected' : ''}>Jarayonda</option>
+                  <option value="Tayyor" ${item.status === 'Tayyor' ? 'selected' : ''}>Tayyor</option>
+                  <option value="Topshirildi" ${item.status === 'Topshirildi' ? 'selected' : ''}>Topshirildi</option>
+                </select>
+
+                <div class="text-right">
+                  <div class="text-sm font-extrabold text-slate-900">${formatNumber(item.total)} so'm</div>
+                  <div class="text-[10px] text-slate-400">
+                    ${item.cash > 0 ? `Naqd: ${formatNumber(item.cash)}` : ''}
+                    ${item.cash > 0 && item.card > 0 ? ' • ' : ''}
+                    ${item.card > 0 ? `Karta: ${formatNumber(item.card)}` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white uppercase">${escapeHtml(item.expenseType)}</span>
+                    <span class="text-xs font-medium text-slate-400">${escapeHtml(item.date)}</span>
+                    ${syncBadge}
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(item.name)}</h3>
+                  ${item.supplier ? `<p class="text-xs text-slate-500 mt-0.5">Model / Do'kon: <span class="font-semibold text-slate-700">${escapeHtml(item.supplier)}</span></p>` : ''}
+                </div>
+                <button onclick="askDelete('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="O'chirish">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+
+              ${item.note ? `<p class="text-xs text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">📝 ${escapeHtml(item.note)}</p>` : ''}
+
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">${item.qty} dona × ${formatNumber(item.price)} so'm (${escapeHtml(item.payMethod)})</span>
+                <span class="text-sm font-extrabold text-rose-600">−${formatNumber(item.total)} so'm</span>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    function changeRecordStatus(id, newStatus) {
+      const item = records.find(r => r.id === id);
+      if (item) {
+        item.status = newStatus;
+        saveToStorage();
+        renderKPI();
+        showToast(`Holat o'zgartirildi: ${newStatus}`, 'info');
+      }
+    }
+
+    function askDelete(id) {
+      pendingDeleteId = id;
+      document.getElementById('deleteModal').classList.remove('hidden');
+      document.getElementById('confirmDeleteBtn').onclick = () => {
+        records = records.filter(r => r.id !== pendingDeleteId);
+        saveToStorage();
+        renderAll();
+        closeDeleteModal();
+        showToast("Yozuv o'chirildi.", 'info');
+      };
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 8. SETTINGS MODAL & CSV EXPORT
+    // ==========================================
+    function openSettingsModal() {
+      document.getElementById('webhookUrlInput').value = webhookUrl;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveWebhookUrl() {
+      const val = document.getElementById('webhookUrlInput').value.trim();
+      if (val && !val.startsWith('https://script.google.com/')) {
+        showToast("Iltimos, to'g'ri Google Apps Script URL manzilini kiriting.", 'error');
+        return;
+      }
+      webhookUrl = val;
+      localStorage.setItem(STORAGE_KEYS.WEBHOOK, webhookUrl);
+      updateConnectionUI();
+      showToast(webhookUrl ? "Google Sheets URL saqlandi!" : "URL o'chirildi.", 'success');
+    }
+
+    async function testWebhookConnection() {
+      const val = document.getElementById('webhookUrlInput').value.trim();
+      if (!val) {
+        showToast("Avval URL manzilni kiriting.", 'warning');
+        return;
+      }
+      try {
+        await fetch(val, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ping' })
+        });
+        showToast("So'rov yuborildi! Agar URL to'g'ri bo'lsa, ulanish tayyor.", 'success');
+      } catch (e) {
+        showToast("Ulanishda xatolik yuz berdi. URL manzilni tekshiring.", 'error');
+      }
+    }
+
+    function updateConnectionUI() {
+      const badge = document.getElementById('connectionBadge');
+      if (webhookUrl) {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Sheets ulangan`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Ulanmagan`;
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const textarea = document.getElementById('appsScriptCodeArea');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast("Google Apps Script kodi nusxalandi!", 'success');
+      } catch (err) {
+        showToast("Nusxalashda xatolik. Qo'lda belgilab nusxalang.", 'error');
+      }
+    }
+
+    function exportCSV() {
+      if (records.length === 0) {
+        showToast("Yuklab olish uchun ma'lumot yo'q.", 'warning');
+        return;
+      }
+      const headers = ['Turi', 'Sana', 'Mijoz / Xarajat nomi', 'Qurilma / Yetkazib beruvchi', 'Muammo / Miqdor', 'Holat / Tolov turi', 'Naqd', 'Karta', 'Jami summa', 'Izoh', 'Sheets holati'];
+      const rows = records.map(r => {
+        if (r.type === 'repair') {
+          return ['Tamir', r.dateTime, r.client, r.device, r.issue, r.status, r.cash, r.card, r.total, r.note, r.synced ? 'Yuborildi' : 'Kutilmoqda'];
+        } else {
+          return ['Xarajat (' + r.expenseType + ')', r.date, r.name, r.supplier, r.qty + ' dona x ' + r.price, r.payMethod, r.payMethod === 'Naqd' ? r.total : 0, r.payMethod === 'Karta' ? r.total : 0, r.total, r.note, r.synced ? 'Yuborildi' : 'Kutilmoqda'];
+        }
+      });
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MASTER_Hisobot_${getFormattedDate().replace(/\./g, '-')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("CSV fayl yuklab olindi!", 'success');
+    }
+
+    // ==========================================
+    // 9. TOAST & SECURITY UTILS
+    // ==========================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-900 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center justify-between gap-2 animate-slide-up`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
